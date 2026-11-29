@@ -30,5 +30,20 @@ class TestHelperModule(unittest.TestCase):
         expected = None
         self.assertEqual(actual, expected)
 
+    def test_strip_html_tags_with_int(self):
+        actual = helper.strip_html_tags(2675)
+        expected = '2675'
+        self.assertEqual(actual, expected)
+
+    def test_strip_html_tags_with_float(self):
+        actual = helper.strip_html_tags(1.5)
+        expected = '1.5'
+        self.assertEqual(actual, expected)
+
+    def test_strip_html_tags_with_bytes(self):
+        actual = helper.strip_html_tags(b'<em>Once upon a time</em>')
+        expected = 'Once upon a time'
+        self.assertEqual(actual, expected)
+
 if __name__ == "__main__":
   unittest.main()

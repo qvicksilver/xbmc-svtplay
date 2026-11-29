@@ -94,3 +94,30 @@ class TestGraphQLModule(unittest.TestCase):
         sut = graphql.GraphQL()
         channels = sut.getChannels()
         self.assertItems(channels)
+
+    def test_convert_teaser_keeps_numeric_info_as_numbers(self):
+        teaser = {
+            "__typename": "Teaser",
+            "heading": "A heading",
+            "description": "<em>A description</em>",
+            "images": {"wide": {"id": "1234", "changed": 5678}},
+            "item": {
+                "__typename": "Episode",
+                "name": "An episode",
+                "urls": {"svtplay": "/video/12345/an-episode"},
+                "restrictions": {"onlyAvailableInSweden": False},
+                "duration": 2675,
+                "number": 3,
+                "parent": {"name": "<b>A show</b>"},
+                "images": {"cleanWide": {"id": "1234", "changed": 5678}}
+            }
+        }
+        sut = graphql.GraphQL()
+        play_item = sut._GraphQL__convert_teaser_to_play_item(teaser)
+        self.assertEqual(play_item.info["plot"], "A description")
+        self.assertEqual(play_item.info["tvshowtitle"], "A show")
+        self.assertEqual(play_item.info["duration"], 2675)
+        self.assertIsInstance(play_item.info["duration"], int)
+        self.assertEqual(play_item.info["episode"], 3)
+        self.assertIsInstance(play_item.info["episode"], int)
+        self.assertEqual(play_item.title, "An episode - A show")

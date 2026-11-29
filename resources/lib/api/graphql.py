@@ -3,7 +3,7 @@ from __future__ import absolute_import,unicode_literals
 import json
 import re
 import requests
-from resources.lib.helper import strip_html_tags
+from resources.lib.helper import strip_html_tags, string_types
 from resources.lib import logging
 from resources.lib.listing.listitem import VideoItem, ShowItem
 
@@ -223,7 +223,8 @@ class GraphQL:
     title = strip_html_tags(title)
 
     for k in info:
-        info[k] = strip_html_tags(info[k])
+        if isinstance(info[k], string_types):
+            info[k] = strip_html_tags(info[k])
 
     if self.__is_video(type_name):
       return VideoItem(title, item_id, thumbnail, geo_restricted, info=info, fanart=fanart, season_title=season_title)

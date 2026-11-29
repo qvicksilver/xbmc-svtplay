@@ -15,6 +15,7 @@ try:
   from urlparse import urlsplit
   from urllib import unquote
   from urllib import unquote_plus
+  string_types = (basestring,)
 except ImportError:
   # Python 3
   from urllib.parse import parse_qsl
@@ -22,6 +23,7 @@ except ImportError:
   from urllib.parse import urlsplit
   from urllib.parse import unquote
   from urllib.parse import unquote_plus
+  string_types = (str, bytes)
 
 def get_url_parameters(url):
   """
@@ -40,6 +42,11 @@ def getInputFromKeyboard(heading):
 def strip_html_tags(string):
     if not string:
         return string
+
+    if isinstance(string, bytes):
+        string = string.decode('utf-8', 'replace')
+    elif not isinstance(string, string_types):
+        string = str(string)
 
     try:
         return re.sub('<[^<]+?>', '', string)
