@@ -7,6 +7,9 @@ from resources.lib.helper import strip_html_tags, string_types
 from resources.lib import logging
 from resources.lib.listing.listitem import VideoItem, ShowItem
 
+REQUEST_TIMEOUT = (5, 30)
+_SESSION = requests.Session()
+
 class GraphQL:
   """
   The GraphQL module communicates with the Apollo GraphQL server
@@ -305,7 +308,7 @@ class GraphQL:
 
   def __fetch(self, operation_name, query_hash="", variables = {}, method="get"):
     base_url = "https://api.svt.se/contento/graphql"
-    param_ua = "svtplaywebb-play-render-produnction-client"
+    param_ua = "svtplaywebb-play-render-production-client"
     ext = {}
     if query_hash:
         ext["persistedQuery"] = {"version":1,"sha256Hash":query_hash}
@@ -319,7 +322,7 @@ class GraphQL:
         ext=json.dumps(ext, separators=(',', ':'))
       )
       logging.log("GraphQL GET request: {}".format(url))
-      response = requests.get(url, params=query_params)
+      response = _SESSION.get(url, params=query_params, timeout=REQUEST_TIMEOUT)
     elif method == "post":
         payload = {
           "operationName": operation_name,
@@ -327,7 +330,7 @@ class GraphQL:
           "extensions": ext
         }
         logging.log("GraphQL POST request: {}".format(url))
-        response = requests.post(url, json=payload)
+        response = _SESSION.post(url, json=payload, timeout=REQUEST_TIMEOUT)
     if response.status_code != 200:
       logging.error("Request failed, code: {code}, url: {url}".format(code=response.status_code, url=url))
       return None

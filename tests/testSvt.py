@@ -58,5 +58,18 @@ class TestSvtModule(unittest.TestCase):
     actual = svt.episodeUrlToShowUrl(url)
     self.assertIsNone(actual)
 
+  def test_resolve_show_json_with_null_resolve_url(self):
+    json_obj = {
+      "videoReferences": [
+        {
+          "format": "hls",
+          "resolve": None,
+          "url": "https://example.com/stream.m3u8?foo=bar"
+        }
+      ]
+    }
+    actual = svt.resolveShowJson(json_obj)
+    self.assertEqual(actual["videoUrl"], "https://example.com/stream.m3u8?foo=bar")
+
 if __name__ == "__main__":
   unittest.main()

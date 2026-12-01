@@ -20,6 +20,9 @@ class ListItem:
   def setProperty(self, prop, value):
     pass
 
+  def setContentLookup(self, enable):
+    pass
+
   def setInfo(self, content, info):
     pass
 

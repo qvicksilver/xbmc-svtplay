@@ -8,22 +8,10 @@ from xbmc import Keyboard # pylint: disable=import-error
 
 from . import logging
 
-try:
-  # Python 2
-  from urlparse import parse_qsl
-  from urlparse import urljoin
-  from urlparse import urlsplit
-  from urllib import unquote
-  from urllib import unquote_plus
-  string_types = (basestring,)
-except ImportError:
-  # Python 3
-  from urllib.parse import parse_qsl
-  from urllib.parse import urljoin
-  from urllib.parse import urlsplit
-  from urllib.parse import unquote
-  from urllib.parse import unquote_plus
-  string_types = (str, bytes)
+from urllib.parse import parse_qsl
+from urllib.parse import urlsplit
+
+string_types = (str, bytes)
 
 def get_url_parameters(url):
   """

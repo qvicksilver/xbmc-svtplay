@@ -1,23 +1,13 @@
 # -*- coding: utf-8 -*-
 from __future__ import absolute_import,unicode_literals
-import re
 import requests
-import time
 # own imports
 from resources.lib import logging
 from resources.lib import helper
 from resources.lib.listing.listitem import VideoItem
 
-try:
-  # Python 2
-  from HTMLParser import HTMLParser
-  from urllib import unquote
-  parser = HTMLParser()
-  unescape = parser.unescape
-except ImportError:
-  # Python 3
-  from html import unescape
-  from urllib.parse import unquote
+REQUEST_TIMEOUT = (5, 30)
+_SESSION = requests.Session()
 
 PLAY_BASE_URL = "https://www.svtplay.se"
 PLAY_API_URL = PLAY_BASE_URL+"/api/"
@@ -131,20 +121,23 @@ def __get_video_url(json_obj):
   video_url = None
   for video in json_obj["videoReferences"]:
     if video["format"] == "hls":
-      if "resolve" in video:
-         video_url = __get_resolved_url(video["resolve"])
+      if video.get("resolve"):
+        video_url = __get_resolved_url(video["resolve"])
       if video_url is None:
-          video_url = video["url"]
+        video_url = video["url"]
   return video_url
 
 def __get_resolved_url(resolve_url):
   location = None
+  if not resolve_url:
+    return location
   try:
-    response = requests.get(resolve_url, timeout=2)
+    response = _SESSION.get(resolve_url, timeout=REQUEST_TIMEOUT)
     location = response.json()["location"]
-  except Exception:
-    logging.error("Exception when querying " + resolve_url)
+  except Exception as e:
+    logging.error("Exception when querying {}: {}".format(resolve_url, e))
   return location
+
 
 def __get_subtitle_url(json_obj):
   """
@@ -191,7 +184,7 @@ def __clean_url(video_url):
 def __get_video_json_for_video_id(video_id):
   url = VIDEO_API_URL + str(video_id)
   logging.log("Getting video JSON for {}".format(url))
-  response = requests.get(url)
+  response = _SESSION.get(url, timeout=REQUEST_TIMEOUT)
   if response.status_code != 200:
     logging.error("Could not fetch video data for {}".format(url))
     return None
@@ -220,7 +213,7 @@ def __do_api_request(url):
   HTTP response code is != 200.
   """
   logging.log("Requesting {}".format(url))
-  response = requests.get(url)
+  response = _SESSION.get(url, timeout=REQUEST_TIMEOUT)
   if response.status_code != 200:
     logging.error("Failed to reach {url}, response code {code}".format(url=url, code=response.status_code))
     return None

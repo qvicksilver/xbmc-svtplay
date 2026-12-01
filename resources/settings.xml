@@ -1,10 +1,40 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<settings>
-  <category label="30601">
-    <setting id="kidsmode" type="bool" label="30506" default="false" />
-    <setting id="alpha" type="bool" label="30502" default="false" enable="eq(-1,false)" />
-    <setting id="showsubtitles" type="bool" label="30501" default="false" />
-    <setting id="hideonlysweden" type="bool" label="30505" default="false" />
-    <setting id="inappropriateForChildren" type="bool" label="30503" default="false" enable="eq(-4,false)" />
-  </category>
+<?xml version="1.0" encoding="utf-8"?>
+<settings version="1">
+  <section id="plugin.video.svtplay">
+    <category id="general" label="30601">
+      <group id="general" label="">
+        <setting id="kidsmode" type="boolean" label="30506">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle" />
+        </setting>
+        <setting id="alpha" type="boolean" label="30502">
+          <level>0</level>
+          <default>false</default>
+          <dependencies>
+            <dependency type="enable" operator="!is" setting="kidsmode">true</dependency>
+          </dependencies>
+          <control type="toggle" />
+        </setting>
+        <setting id="showsubtitles" type="boolean" label="30501">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle" />
+        </setting>
+        <setting id="hideonlysweden" type="boolean" label="30505">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle" />
+        </setting>
+        <setting id="inappropriateForChildren" type="boolean" label="30503">
+          <level>0</level>
+          <default>false</default>
+          <dependencies>
+            <dependency type="enable" operator="!is" setting="kidsmode">true</dependency>
+          </dependencies>
+          <control type="toggle" />
+        </setting>
+      </group>
+    </category>
+  </section>
 </settings>

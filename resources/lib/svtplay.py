@@ -12,14 +12,8 @@ from resources.lib.listing.listitem import PlayItem
 from resources.lib.playback import Playback
 from resources.lib.settings import Settings
 
-try:
-  # Python 2
-  from urllib import quote
-  from urllib import urlencode
-except ImportError:
-  # Python 3
-  from urllib.parse import quote
-  from urllib.parse import urlencode
+from urllib.parse import quote
+from urllib.parse import urlencode
 
 class BlockedForChildrenException(BaseException): #pylint: disable=function-redefined
     def __init__(self):
@@ -126,7 +120,7 @@ class SvtPlay:
                 letter, 
                 {
                     "mode": self.MODE_LETTER,
-                    "letter": letter.encode("utf-8")
+                    "letter": letter
                 }
             )
 
@@ -228,7 +222,7 @@ class SvtPlay:
                     "id" : show_url
                 }
                 urlToShow = self.plugin_url + '?' + urlencode(context_go_to_params)
-                list_item.addContextMenuItems([(self.localize(30602), 'ActivateWindow(Videos,'+urlToShow+')')])            
+                list_item.addContextMenuItems([(self.localize(30602), 'Container.Update({},replace)'.format(urlToShow))])
         if info:
             list_item.setInfo("video", info)
         else:

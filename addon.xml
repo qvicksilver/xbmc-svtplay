@@ -1,7 +1,8 @@
 <addon id="plugin.video.svtplay" name="SVT Play" provider-name="nilzen" version="5.1.22">
   <requires>
+    <import addon="inputstream.adaptive" version="21.0.0" />
     <import addon="script.module.requests" version="2.22.0" />
-    <import addon="xbmc.python" version="2.25.0" />
+    <import addon="xbmc.python" version="3.0.0" />
   </requires>
   <extension library="default.py" point="xbmc.python.pluginsource">
     <provides>video</provides>
@@ -20,6 +21,9 @@
     <forum>https://forum.kodi.tv/showthread.php?tid=67110</forum>
     <news>
 - Fix type errors when stripping HTML tags from numeric metadata
+- Use InputStream Adaptive for more reliable HLS playback (requires 21.0.0 or newer)
+- Add request timeouts and reuse API connections
+- Update settings format and fix show navigation from episode context menu
     </news>
     <assets>
       <icon>icon.png</icon>
