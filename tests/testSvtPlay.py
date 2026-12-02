@@ -38,4 +38,7 @@ class TestSvtPlay(unittest.TestCase):
             (url, _, isFolder) = item
             xbmcplugin.clearDirectoryItems()
             sut.run(url)
-        self.assertTrue("m3u8" in xbmcplugin.getResolvedListItemPath(), "Path is not a m3u8 playlist")
+        resolved_path = xbmcplugin.getResolvedListItemPath()
+        self.assertTrue(
+            "m3u8" in resolved_path or ".mpd" in resolved_path.split("?")[0],
+            "Path is not an HLS or DASH manifest: {}".format(resolved_path))

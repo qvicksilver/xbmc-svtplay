@@ -200,14 +200,17 @@ class SvtPlay:
     def start_video(self, video_url):
         channel_pattern = re.compile(r'^ch\-')
         logging.log("Start video for {}".format(video_url))
-        if channel_pattern.search(video_url):
+        is_live = bool(channel_pattern.search(video_url))
+        if is_live:
             video_json = svt.getVideoJSON(video_url)
         else:
             video_data = self.graphql.getVideoDataForVideoUrl(video_url)
             if self.settings.inappropriate_for_children and video_data["blockedForChildren"]:
                 raise BlockedForChildrenException()
             video_json = svt.getSvtVideoJson(video_data["svtId"])
-        self.__resolve_and_play_video(video_json)
+        if video_json and video_json.get("live"):
+            is_live = True
+        self.__resolve_and_play_video(video_json, is_live)
 
     def __add_directory_item(self, title, params, thumbnail="", folder=True, live=False, info=None, fanart=""):
         list_item = xbmcgui.ListItem(title)
@@ -260,7 +263,7 @@ class SvtPlay:
         return play_item.geo_restricted and \
             self.settings.geo_restriction
     
-    def __resolve_and_play_video(self, video_json):
+    def __resolve_and_play_video(self, video_json, is_live=False):
         if video_json is None:
             logging.error("Could not get video JSON")
             return
@@ -270,7 +273,8 @@ class SvtPlay:
             logging.error("Could not decode JSON for {}".format(video_json))
             return
         if show_obj["videoUrl"]:
-            self.playback.play_video(show_obj["videoUrl"], show_obj.get("subtitleUrl", None), self.settings.show_subtitles)
+            self.playback.play_video(show_obj["videoUrl"], show_obj.get("subtitleUrl", None),
+                                     self.settings.show_subtitles, is_live)
         else:
             dialog = xbmcgui.Dialog()
             dialog.ok("SVT Play", self.localize(30100))

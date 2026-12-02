@@ -23,6 +23,9 @@ class ListItem:
   def setContentLookup(self, enable):
     pass
 
+  def setMimeType(self, mimetype):
+    pass
+
   def setInfo(self, content, info):
     pass
 

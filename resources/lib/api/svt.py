@@ -114,18 +114,106 @@ def resolveShowJson(json_obj):
     video_url = __clean_url(video_url)
   return {"videoUrl": video_url, "subtitleUrl": subtitle_url}
 
+# Manifest formats supported by inputstream.adaptive, in priority order.
+#
+# On-demand content usually exposes "dash-hbbtv-avc"/"dash-avc" as static DASH
+# manifests. These are preferred since ISA reliably detects them as VOD, whereas
+# it treats SVT's on-demand HLS master playlists as live and starts playback at
+# the live edge (causing an immediate EOF). Some on-demand titles have these
+# DASH manifests DRM protected (ClearKey), which ISA cannot decrypt, so they are
+# skipped by __is_drm_protected_manifest in favour of the AES-128 HLS streams.
+#
+# Live channels/programs do not expose those formats, so they fall back to
+# "hls", which ISA handles correctly.
+_VIDEO_FORMAT_PREFERENCE = (
+  "dash-hbbtv-avc",
+  "dash-avc",
+  "hls",
+  "hls-cmaf-avc",
+  "dashhbbtv-timeline",
+  "dash-full",
+  "dash",
+  "dashhbbtv",
+)
+
+# DASH manifests containing this element are DRM protected. inputstream.adaptive
+# only ships a Widevine decrypter, so SVT's ClearKey encrypted streams cannot be
+# played and have to be skipped in favour of the AES-128 protected HLS streams.
+_DRM_MARKER = "<ContentProtection"
+
 def __get_video_url(json_obj):
   """
   Returns the video URL from a SVT JSON object.
+
+  DASH manifests that are DRM protected are skipped, since inputstream.adaptive
+  cannot decrypt them.
+  """
+  video_references = json_obj.get("videoReferences", [])
+  by_format = {}
+  for video in video_references:
+    by_format.setdefault(video.get("format"), []).append(video)
+
+  # Preferred formats first, then any remaining format as a last resort.
+  ordered_formats = list(_VIDEO_FORMAT_PREFERENCE)
+  ordered_formats.extend(
+    video_format for video_format in by_format
+    if video_format not in _VIDEO_FORMAT_PREFERENCE
+  )
+
+  drm_fallback = None
+  for video_format in ordered_formats:
+    for video in by_format.get(video_format, []):
+      video_url = __get_video_source_url(video)
+      if not video_url:
+        continue
+      if __is_drm_protected_manifest(video_url):
+        logging.log(
+          "Skipping DRM protected manifest for format {}: {}".format(video_format, video_url)
+        )
+        if drm_fallback is None:
+          drm_fallback = video_url
+        continue
+      logging.log("Found video for format {}: {}".format(video_format, video_url))
+      return video_url
+
+  # Nothing playable found; return a DRM protected manifest (if any) so that
+  # inputstream.adaptive can report the actual error.
+  if drm_fallback:
+    logging.log("Only DRM protected manifests available, using {}".format(drm_fallback))
+  return drm_fallback
+
+def __get_video_source_url(video):
+  """
+  Returns the (resolved) manifest URL for a SVT video reference.
   """
   video_url = None
-  for video in json_obj["videoReferences"]:
-    if video["format"] == "hls":
-      if video.get("resolve"):
-        video_url = __get_resolved_url(video["resolve"])
-      if video_url is None:
-        video_url = video["url"]
+  if video.get("resolve"):
+    video_url = __get_resolved_url(video["resolve"])
+  if video_url is None:
+    video_url = video.get("url")
   return video_url
+
+def __is_drm_protected_manifest(manifest_url):
+  """
+  Returns True if the DASH manifest at manifest_url declares DRM.
+
+  HLS streams use AES-128 via #EXT-X-KEY, which inputstream.adaptive supports,
+  so they are never probed. Failures to fetch the manifest are treated as
+  "not protected" so playback can still be attempted.
+  """
+  if not manifest_url.split("?")[0].endswith(".mpd"):
+    return False
+  try:
+    response = _SESSION.get(manifest_url, timeout=REQUEST_TIMEOUT)
+  except Exception as e:
+    logging.error("Exception when querying manifest {}: {}".format(manifest_url, e))
+    return False
+  if response.status_code != 200:
+    logging.error(
+      "Could not fetch manifest {} (HTTP {})".format(manifest_url, response.status_code)
+    )
+    return False
+  return _DRM_MARKER in response.text
 
 def __get_resolved_url(resolve_url):
   location = None
